@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="shopify-api-key" content="ffb2d32a467e775258f9a683b00cd834" />
+  <script src="https://shopify.com"></script>
   <title>Salman Sale & Announcement Bar Pro</title>
   <style>
     * { box-sizing: border-box; }
@@ -27,7 +29,7 @@
 <body>
   <div class="box">
     <div class="top">
-      <div><h2 style="margin:0;">Salman Sale Bar Pro</h2><small id="shopTxt" style="color:#94a3b8;">Checking subscription...</small></div>
+      <div><h2 style="margin:0;">Salman Sale Bar Pro</h2><small id="shopTxt" style="color:#94a3b8;">Connecting to store...</small></div>
       <button type="button" id="subBtn" class="btn-gold">Subscribe Pro ($5/mo)</button>
     </div>
 
@@ -81,8 +83,24 @@
     document.getElementById('bgCol').onchange = updatePreview;
     document.getElementById('txtCol').onchange = updatePreview;
 
+    async function syncToken() {
+      try {
+        if (window.shopify && window.shopify.idToken) {
+          var st = await window.shopify.idToken();
+          if (st) {
+            await fetch('/api/token', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ shop: shop, sessionToken: st })
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
     async function pay() {
       note('Connecting to Shopify Billing (7-Day Free Trial)...');
+      await syncToken();
       try {
         var r = await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shop: shop }) });
         var d = await r.json();
@@ -95,6 +113,7 @@
     document.getElementById('lockBtn').onclick = pay;
 
     async function checkSub() {
+      await syncToken();
       try {
         var r = await fetch('/api/check-sub?shop=' + encodeURIComponent(shop));
         var d = await r.json();
