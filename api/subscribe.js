@@ -58,7 +58,7 @@ module.exports = async function (req, res) {
     const variables = {
       name: "Salman Sale Bar Pro",
       returnUrl: returnUrl,
-      test: false,
+      test: true,
       trialDays: 7,
       lineItems: [{
         plan: {
@@ -90,7 +90,8 @@ module.exports = async function (req, res) {
       return res.status(200).json({ confirmationUrl: subData.confirmationUrl });
     }
 
-    return res.status(400).json({ error: 'Subscription creation failed', details: result });
+    const errMsg = result.errors?.[0]?.message || JSON.stringify(result);
+    return res.status(400).json({ error: errMsg });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
