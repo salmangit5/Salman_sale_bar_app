@@ -1,18 +1,19 @@
-
 module.exports = async function (req, res) {
   const shop = req.query.shop;
   if (!shop) return res.status(400).json({ active: false });
 
   const clientId = process.env.SHOPIFY_CLIENT_ID;
   const clientSecret = process.env.SHOPIFY_CLIENT_SECRET;
+  const dbUrl = process.env.STORAGE_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const dbToken = process.env.STORAGE_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
   try {
     let refreshToken = '';
     let accessToken = '';
 
-    if (process.env.STORAGE_REST_API_URL && process.env.STORAGE_REST_API_TOKEN) {
-      const dbRes = await fetch(`${process.env.STORAGE_REST_API_URL}/get/salebar_${shop}`, {
-        headers: { Authorization: `Bearer ${process.env.STORAGE_REST_API_TOKEN}` }
+    if (dbUrl && dbToken) {
+      const dbRes = await fetch(`${dbUrl}/get/salebar_${shop}`, {
+        headers: { Authorization: `Bearer ${dbToken}` }
       });
       const dbData = await dbRes.json();
       if (dbData && dbData.result) {
