@@ -4,14 +4,16 @@ module.exports = async function (req, res) {
 
   const clientId = process.env.SHOPIFY_CLIENT_ID;
   const clientSecret = process.env.SHOPIFY_CLIENT_SECRET;
+  const dbUrl = process.env.STORAGE_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const dbToken = process.env.STORAGE_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
   try {
     let refreshToken = '';
     let accessToken = '';
 
-    if (process.env.STORAGE_REST_API_URL && process.env.STORAGE_REST_API_TOKEN) {
-      const dbRes = await fetch(`${process.env.STORAGE_REST_API_URL}/get/salebar_${shop}`, {
-        headers: { Authorization: `Bearer ${process.env.STORAGE_REST_API_TOKEN}` }
+    if (dbUrl && dbToken) {
+      const dbRes = await fetch(`${dbUrl}/get/salebar_${shop}`, {
+        headers: { Authorization: `Bearer ${dbToken}` }
       });
       const dbData = await dbRes.json();
       if (dbData && dbData.result) {
@@ -36,12 +38,11 @@ module.exports = async function (req, res) {
       if (tokenData.access_token) accessToken = tokenData.access_token;
     }
 
-    // GET: Store ki website ke liye public JavaScript serve karein
     if (req.method === 'GET' && req.query.script === '1') {
       let barConfig = { text: '🔥 MEGA SALE: Get 20% OFF Today!', bg: '#ef4444', color: '#ffffff', active: false };
-      if (process.env.STORAGE_REST_API_URL && process.env.STORAGE_REST_API_TOKEN) {
-        const cfgRes = await fetch(`${process.env.STORAGE_REST_API_URL}/get/barcfg_${shop}`, {
-          headers: { Authorization: `Bearer ${process.env.STORAGE_REST_API_TOKEN}` }
+      if (dbUrl && dbToken) {
+        const cfgRes = await fetch(`${dbUrl}/get/barcfg_${shop}`, {
+          headers: { Authorization: `Bearer ${dbToken}` }
         });
         const cfgData = await cfgRes.json();
         if (cfgData && cfgData.result) {
@@ -68,13 +69,12 @@ module.exports = async function (req, res) {
     };
     const scriptSrc = `https://${req.headers.host}/api/bar?shop=${shop}&script=1`;
 
-    // POST: Store par Sale Bar save aur publish karein
     if (req.method === 'POST') {
       const { text, bg, color } = req.body;
-      if (process.env.STORAGE_REST_API_URL && process.env.STORAGE_REST_API_TOKEN) {
-        await fetch(`${process.env.STORAGE_REST_API_URL}/set/barcfg_${shop}`, {
+      if (dbUrl && dbToken) {
+        await fetch(`${dbUrl}/set/barcfg_${shop}`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${process.env.STORAGE_REST_API_TOKEN}` },
+          headers: { Authorization: `Bearer ${dbToken}` },
           body: JSON.stringify({ text, bg, color, active: true })
         });
       }
@@ -93,12 +93,11 @@ module.exports = async function (req, res) {
       return res.status(200).json({ success: true });
     }
 
-    // DELETE: Store se Sale Bar hatayein
     if (req.method === 'DELETE') {
-      if (process.env.STORAGE_REST_API_URL && process.env.STORAGE_REST_API_TOKEN) {
-        await fetch(`${process.env.STORAGE_REST_API_URL}/set/barcfg_${shop}`, {
+      if (dbUrl && dbToken) {
+        await fetch(`${dbUrl}/set/barcfg_${shop}`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${process.env.STORAGE_REST_API_TOKEN}` },
+          headers: { Authorization: `Bearer ${dbToken}` },
           body: JSON.stringify({ active: false })
         });
       }
