@@ -4,6 +4,8 @@ module.exports = async function (req, res) {
 
   const clientId = process.env.SHOPIFY_CLIENT_ID;
   const clientSecret = process.env.SHOPIFY_CLIENT_SECRET;
+  const dbUrl = process.env.STORAGE_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const dbToken = process.env.STORAGE_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
   try {
     const tokenRes = await fetch(`https://${shop}/admin/oauth/access_token`, {
@@ -14,10 +16,10 @@ module.exports = async function (req, res) {
     const data = await tokenRes.json();
 
     if (data.access_token) {
-      if (process.env.STORAGE_REST_API_URL && process.env.STORAGE_REST_API_TOKEN) {
-        await fetch(`${process.env.STORAGE_REST_API_URL}/set/salebar_${shop}`, {
+      if (dbUrl && dbToken) {
+        await fetch(`${dbUrl}/set/salebar_${shop}`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${process.env.STORAGE_REST_API_TOKEN}` },
+          headers: { Authorization: `Bearer ${dbToken}` },
           body: JSON.stringify({ access_token: data.access_token, refresh_token: data.refresh_token || '' })
         });
       }
