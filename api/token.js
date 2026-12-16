@@ -19,7 +19,8 @@ module.exports = async function (req, res) {
         grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
         subject_token: sessionToken,
         subject_token_type: 'urn:ietf:params:oauth:token-type:id_token',
-        requested_token_type: 'urn:shopify:params:oauth:token-type:offline-access-token'
+        requested_token_type: 'urn:shopify:params:oauth:token-type:offline-access-token',
+        expiring: 1
       })
     });
     const data = await tokenRes.json();
