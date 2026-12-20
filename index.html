@@ -83,22 +83,6 @@
     document.getElementById('bgCol').onchange = updatePreview;
     document.getElementById('txtCol').onchange = updatePreview;
 
-    async function syncToken() {
-      try {
-        if (window.shopify && window.shopify.idToken) {
-          var st = await window.shopify.idToken();
-          if (st) {
-            var res = await fetch('/api/token', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ shop: shop, sessionToken: st })
-            });
-            var data = await res.json();
-            if (!res.ok) note('Token Sync: ' + (data.error || 'Failed'), true);
-          }
-        }
-      } catch (e) {}
-    }
     async function pay() {
       note('Connecting to Shopify Billing (7-Day Free Trial)...');
       try {
@@ -109,8 +93,59 @@
           body: JSON.stringify({ shop: shop, sessionToken: st })
         });
         var d = await r.json();
-        if (d.confirmationUrl) (window.top || window).location.href = d.confirmationUrl;
-        else note('Error: ' + (d.error || 'Failed'), true);
-      } catch (e) { note('Error: ' + e.message, true); }
-          }
-    
+        if (d.confirmationUrl) {
+          (window.top || window).location.href = d.confirmationUrl;
+        } else {
+          note('Error: ' + (d.error || 'Failed'), true);
+        }
+      } catch (e) {
+        note('Error: ' + e.message, true);
+      }
+    }
+
+    document.getElementById('subBtn').onclick = pay;
+    document.getElementById('lockBtn').onclick = pay;
+
+    async function checkSub() {
+      try {
+        var r = await fetch('/api/check-sub?shop=' + encodeURIComponent(shop));
+        var d = await r.json();
+        if (d.active) {
+          document.getElementById('shopTxt').innerText = 'Pro Active • ' + shop;
+          document.getElementById('subBtn').innerText = 'Pro Active ✓';
+          document.getElementById('mainApp').style.display = 'block';
+        } else {
+          document.getElementById('shopTxt').innerText = 'Trial Available • ' + shop;
+          document.getElementById('lockBox').style.display = 'block';
+        }
+      } catch (e) {
+        document.getElementById('lockBox').style.display = 'block';
+      }
+    }
+
+    document.getElementById('saveBtn').onclick = async function() {
+      note('Publishing Sale Bar to your Shopify store...');
+      var r = await fetch('/api/bar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          shop: shop,
+          text: document.getElementById('barText').value,
+          bg: document.getElementById('bgCol').value,
+          color: document.getElementById('txtCol').value
+        })
+      });
+      if (r.ok) note('Sale Bar is now LIVE on your store!');
+      else note('Failed to publish bar.', true);
+    };
+
+    document.getElementById('offBtn').onclick = async function() {
+      note('Removing Sale Bar...');
+      var r = await fetch('/api/bar?shop=' + encodeURIComponent(shop), { method: 'DELETE' });
+      if (r.ok) note('Sale Bar removed from store!');
+    };
+
+    checkSub();
+  </script>
+</body>
+</html>
