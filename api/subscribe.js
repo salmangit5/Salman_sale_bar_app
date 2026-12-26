@@ -63,16 +63,33 @@ module.exports = async function (req, res) {
           const refData = await refRes.json();
           if (refData.access_token) accessToken = refData.access_token;
         }
+        if (!accessToken && parsed.access_token) {
+          accessToken = parsed.access_token;
+        }
       }
     }
 
     if (!accessToken) {
-      return res.status(401).json({ error: 'App ko Shopify Admin ke andar se kholein (shopify.com)' });
+      return res.status(401).json({ error: 'Store ka token nahi mila — pehle app install karein' });
     }
 
     const query = `
-      mutation AppSubscriptionCreate($name: String!, $lineItems: [AppSubscriptionLineItemInput!]!, $returnUrl: URL!, $test: Boolean, $trialDays: Int) {
-        appSubscriptionCreate(name: $name, returnUrl: $returnUrl, lineItems: $lineItems, test: $test, trialDays: $trialDays) {
+      mutation AppSubscriptionCreate(
+        $name: String!,
+        $lineItems: [AppSubscriptionLineItemInput!]!,
+        $returnUrl: URL!,
+        $test: Boolean,
+        $trialDays: Int,
+        $replacementBehavior: AppSubscriptionReplacementBehavior
+      ) {
+        appSubscriptionCreate(
+          name: $name,
+          returnUrl: $returnUrl,
+          lineItems: $lineItems,
+          test: $test,
+          trialDays: $trialDays,
+          replacementBehavior: $replacementBehavior
+        ) {
           userErrors { field message }
           confirmationUrl
           appSubscription { id }
@@ -85,6 +102,7 @@ module.exports = async function (req, res) {
       returnUrl: returnUrl,
       test: true,
       trialDays: 7,
+      replacementBehavior: "STANDARD",
       lineItems: [{
         plan: {
           appRecurringPricingDetails: {
