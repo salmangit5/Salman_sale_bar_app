@@ -101,7 +101,7 @@ module.exports = async function (req, res) {
       name: "Salman Sale Bar Pro",
       returnUrl: returnUrl,
       test: true,
-      trialDays: 7,
+      trialDays: 0,
       replacementBehavior: "STANDARD",
       lineItems: [{
         plan: {
